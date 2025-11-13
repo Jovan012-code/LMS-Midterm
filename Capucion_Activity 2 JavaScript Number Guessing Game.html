@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hot & Cold Guessing Game</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f4f7f6;
+            margin: 0;
+            flex-direction: column;
+        }
+
+        .game-container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        p {
+            color: #555;
+            margin-bottom: 20px;
+        }
+
+        input[type="number"] {
+            padding: 10px;
+            margin: 10px 0;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            width: calc(100% - 24px);
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        #feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            min-height: 40px;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .hot {
+            background-color: #ffdddd;
+            color: #cc0000;
+            border: 1px solid #cc0000;
+        }
+
+        .warm {
+            background-color: #fffacd;
+            color: #a0522d;
+            border: 1px solid #a0522d;
+        }
+
+        .cold {
+            background-color: #ddf4ff;
+            color: #007bff;
+            border: 1px solid #007bff;
+        }
+
+        .win {
+            background-color: #e6ffe6;
+            color: #008000;
+            border: 1px solid #008000;
+        }
+
+        .lose {
+            background-color: #ffebe6;
+            color: #cc3300;
+            border: 1px solid #cc3300;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🔥 Hot & Cold Guess the Number! 🧊</h1>
+        <p>I've picked a number between **1 and 10**. You have <span id="attempts-left">10</span> attempts.</p>
+        
+        <input type="number" id="guessInput" min="1" max="10" placeholder="Enter your guess (1-10)">
+        <button id="submitGuess">Guess!</button>
+        <button id="resetGame" style="display: none;">Play Again</button>
+
+        <div id="feedback"></div>
+        <p id="attempt-history"></p>
+    </div>
+
+    <script>
+        const MAX_ATTEMPTS = 10;
+        let secretNumber;
+        let attempts;
+        let gameActive;
+
+        const guessInput = document.getElementById('guessInput');
+        const submitButton = document.getElementById('submitGuess');
+        const resetButton = document.getElementById('resetGame');
+        const feedbackDiv = document.getElementById('feedback');
+        const attemptsLeftSpan = document.getElementById('attempts-left');
+        const historyP = document.getElementById('attempt-history');
+
+        // Function to initialize or reset the game
+        function initializeGame() {
+            secretNumber = Math.floor(Math.random() * 10) + 1; 
+            attempts = 0;
+            gameActive = true;
+
+            guessInput.value = '';
+            guessInput.disabled = false;
+            submitButton.style.display = 'inline-block';
+            resetButton.style.display = 'none';
+            feedbackDiv.textContent = 'Make your first guess!';
+            feedbackDiv.className = ''; // Clear previous classes
+            attemptsLeftSpan.textContent = MAX_ATTEMPTS;
+            historyP.textContent = 'Guesses:';
+
+            // console.log("New secret number:", secretNumber); // For debugging!
+        }
+
+        // Function to handle the user's guess
+        function checkGuess() {
+            if (!gameActive) return;
+
+            const guess = parseInt(guessInput.value);
+
+            // 1. Input Validation
+            if (isNaN(guess) || guess < 1 || guess > 10) {
+                feedbackDiv.textContent = "Hold your horses! Please enter a valid number between 1 and 10.";
+                feedbackDiv.className = 'cold'; 
+                return; 
+            }
+
+            attempts++;
+            attemptsLeftSpan.textContent = MAX_ATTEMPTS - attempts;
+            historyP.textContent += ` ${guess},`;
+
+            // 2. Check for Win
+            if (guess === secretNumber) {
+                feedbackDiv.textContent = `🥳 CONGRATULATIONS! You guessed the number ${secretNumber} in ${attempts} attempts!`;
+                feedbackDiv.className = 'win';
+                endGame(true);
+                return;
+            }
+
+            // 3. Provide Hot/Cold Feedback
+            const distance = Math.abs(secretNumber - guess);
+            let feedback = "";
+            let feedbackClass = "";
+
+            if (distance <= 2) {
+                feedback = "🔥🔥 HOT! You are very close!";
+                feedbackClass = "hot";
+            } else if (distance <= 4) {
+                feedback = "🔥 Warm. Getting closer.";
+                feedbackClass = "warm";
+            } else {
+                feedback = "🧊 COLD. Far away! Try again.";
+                feedbackClass = "cold";
+            }
+            
+            feedbackDiv.textContent = `${feedback} You have ${MAX_ATTEMPTS - attempts} attempts left.`;
+            feedbackDiv.className = feedbackClass;
+
+            // 4. Check for Loss
+            if (attempts >= MAX_ATTEMPTS) {
+                feedbackDiv.textContent = `Game Over! You ran out of attempts. The secret number was ${secretNumber}.`;
+                feedbackDiv.className = 'lose';
+                endGame(false);
+            }
+
+            // Clear the input for the next guess
+            guessInput.value = '';
+        }
+
+        // Function to set up the end of the game state
+        function endGame(won) {
+            gameActive = false;
+            guessInput.disabled = true;
+            submitButton.style.display = 'none';
+            resetButton.style.display = 'inline-block';
+            // Clean up history display
+            historyP.textContent = historyP.textContent.slice(0, -1);
+            if (won) {
+                 historyP.textContent += ` (WIN!)`;
+            } else {
+                 historyP.textContent += ` (LOST!)`;
+            }
+        }
+
+        // Event Listeners
+        submitButton.addEventListener('click', checkGuess);
+        guessInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                checkGuess();
+            }
+        });
+        resetButton.addEventListener('click', initializeGame);
+
+        // Start the game!
+        initializeGame();
+    </script>
+</body>
+</html>
